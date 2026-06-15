@@ -1,0 +1,7 @@
+dataset/
+dataset backup/
+preprocessed/
+models/
+results/
+.env
+

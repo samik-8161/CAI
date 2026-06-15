@@ -1,0 +1,38 @@
+python3 head_proxy_baseline-2.py \
+    --gaze_dir dataset/gaze_19_06_2025/ \
+    --head_dir dataset/head_19_06_2025/ \
+    --kfold_dir dataset/k_folds/ \
+    --fold 0
+
+pip3 install pipreqs
+pipreqs --force
+
+Key design choices to flag:
+
+1. Relative rotation limitation: as discussed, only yaw/pitch change is captured (no roll), 
+since (u,v) doesn't encode roll. There's a sanity check cell that prints the relative rotation angle stats 
+— useful to sanity-check against expected head angular velocities.
+
+2. INPUT_LEN/OUTPUT_LEN are top-level config variables — change and rerun to regenerate datasets 
+with different window sizes. Output filenames encode these params so multiple configs can coexist.
+
+3. Windows per (video, id) — no windows span across different videos/participants, which is correct.
+
+4. Saccade handling: nothing removed (per your decision). The fixation and valid_fix_classification 
+flags are carried through per-window (True only if all output frames are fixations) so you can 
+compute split metrics later without re-preprocessing.
+
+5. K-fold: saves index arrays for train/test per fold, computed from the same meta dataframe 
+— reusable across all your models (DGaze variants, HAGI++, your model) for fair comparison.
+
+
+git check-ignore -v dataset/AEM
+git rm -r --cached preprocessed
+
+git rm -r --cached models
+
+git commit -m "Initial commit after correcting gitignore"
+
+git remote add origin https://github.com/samik-8161/CAI.git
+git branch -M main
+git push -u origin main
