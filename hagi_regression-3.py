@@ -152,13 +152,6 @@ class HAGIRegressionModel(nn.Module):
         self.fourier_freqs = fourier_freqs
         encoded_motion_dim = motion_dim + motion_dim * fourier_freqs * 2  # matches HAGI++ fourier_encode
 
-        # Learned query embedding, replaces "noisy_gaze" input
-        self.query_embed = nn.Parameter(torch.randn(1, 1, gaze_dim) * 0.02)
-        self.noise_proj = nn.Sequential(
-            nn.Linear(gaze_dim, hidden_dim),
-            nn.GELU()
-        )
-
         # Head motion projection (input is fourier-encoded head motion)
         self.head_proj = nn.Sequential(
             nn.Linear(encoded_motion_dim, hidden_dim),
@@ -201,21 +194,17 @@ class HAGIRegressionModel(nn.Module):
         B, L, _ = head.shape
         device = head.device
 
-        # Learned query, broadcast across batch and sequence
-        noisy = self.query_embed.expand(B, L, -1)  # (B, L, gaze_dim)
-        noisy = self.noise_proj(noisy)  # (B, L, H)
-
         pos_enc = self.positional_encoding(L, self.hidden_dim, device)
-        noisy = noisy + pos_enc
 
         head_encoded = fourier_encode(head, self.fourier_freqs)  # (B, L, encoded_motion_dim)
-
         head_proj = self.head_proj(head_encoded) + pos_enc  # (B, L, H)
-        motion = head_proj  # (B, L, motion_hidden_dim)
+
+        # Residual stream starts from head_proj (input-dependent), not a constant query.
+        x = head_proj
+        motion = head_proj  # cross-attention to the same input-dependent features
 
         film_context = self.film_context_proj(head_encoded.mean(dim=1))  # (B, H)
 
-        x = noisy
         for layer in self.layers:
             x = layer(x, motion, film_context)
 
