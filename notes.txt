@@ -36,3 +36,9 @@ git commit -m "Initial commit after correcting gitignore"
 git remote add origin https://github.com/samik-8161/CAI.git
 git branch -M main
 git push -u origin main
+
+python3 hagi_regression-3.py \
+    --data preprocessed/dataset_in30_out1_hz30.npz \
+    --folds preprocessed/fold_indices_in30_out1_hz30.npz \
+    --fold 0 \
+    --epochs 20
